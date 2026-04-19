@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>✨ Графопостроитель Pro · f(x) PWA</title>
+  
+  <!-- PWA мета-теги -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#667eea">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="f(x) Pro">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23667eea' rx='100'/%3E%3Ctext x='256' y='350' font-family='Arial' font-size='200' font-weight='bold' fill='white' text-anchor='middle'%3Ef(x)%3C/text%3E%3C/svg%3E">
+  
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0/dist/chartjs-plugin-zoom.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32;400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body.dark {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    }
+
+    body.dark .dashboard {
+      background: rgba(30, 30, 50, 0.98);
+    }
+
+    body.dark .input-wrapper,
+    body.dark .actions-menu,
+    body.dark .chart-container,
+    body.dark .control-btn,
+    body.dark .action-chip {
+      background: #2a2a4a;
+      border-color: #3a3a6a;
+      color: #e0e0ff;
+    }
+
+    body.dark #functionInput {
+      color: #e0e0ff;
+    }
+
+    body.dark .action-chip code {
+      background: #3a3a6a;
+      color: #b0b0ff;
+    }
+
+    .dashboard {
+      max-width: 1600px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      padding: 30px;
+    }
+
+    .title-section {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 25px;
+      flex-wrap: wrap;
+    }
+
+    .title-section h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .title-badge {
+      background: #667eea20;
+      padding: 8px 20px;
+      border-radius: 30px;
+      color: #667eea;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .theme-toggle {
+      margin-left: auto;
+      background: #667eea20;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 30px;
+      cursor: pointer;
+      font-weight: 600;
+      color: #667eea;
+    }
+
+    .history-panel {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .history-chip {
+      background: #f1f5f9;
+      padding: 8px 16px;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid #e2e8f0;
+      font-family: 'JetBrains Mono', monospace;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    body.dark .history-chip {
+      background: #2a2a5a;
+      border-color: #4a4a7a;
+      color: #d0d0ff;
+    }
+
+    .history-chip:hover {
+      background: #667eea;
+      color: white;
+    }
+
+    .range-control {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .range-input {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 8px 16px;
+      border-radius: 30px;
+      border: 1px solid #e2e8f0;
+    }
+
+    body.dark .range-input {
+      background: #2a2a5a;
+      border-color: #4a4a7a;
+    }
+
+    .range-input input {
+      width: 80px;
+      padding: 8px;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      background: white;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    body.dark .range-input input {
+      background: #1a1a3a;
+      border-color: #5a5a8a;
+      color: white;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .input-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 60px;
+      padding: 5px 5px 5px 25px;
+      transition: all 0.2s;
+    }
+
+    .input-wrapper:focus-within {
+      border-color: #667eea;
+      box-shadow: 0 0 0 4px #667eea30;
+    }
+
+    .input-wrapper label {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #475569;
+      margin-right: 10px;
+    }
+
+    #functionInput {
+      flex: 1;
+      padding: 18px 10px 18px 0;
+      border: none;
+      background: transparent;
+      font-size: 1.2rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: #1e293b;
+      outline: none;
+    }
+
+    .build-btn {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      border: none;
+      border-radius: 60px;
+      padding: 0 35px;
+      font-weight: 600;
+      font-size: 1.1rem;
+      color: white;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 10px 20px #667eea60;
+    }
+
+    .build-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 25px #667eea80;
+    }
+
+    .actions-menu {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 25px;
+      padding: 15px;
+      background: #f1f5f9;
+      border-radius: 50px;
+    }
+
+    .action-chip {
+      background: white;
+      padding: 10px 20px;
+      border-radius: 40px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 2px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 5px #00000008;
+    }
+
+    .action-chip:hover {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+      transform: scale(1.05);
+    }
+
+    .action-chip code {
+      background: #e2e8f0;
+      padding: 4px 8px;
+      border-radius: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: #1e293b;
+    }
+
+    .action-chip:hover code {
+      background: #ffffff30;
+      color: white;
+    }
+
+    .chart-container {
+      background: white;
+      border-radius: 30px;
+      padding: 20px;
+      box-shadow: inset 0 2px 10px #00000008, 0 10px 30px #00000010;
+      margin-bottom: 15px;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: auto !important;
+      max-height: 500px;
+      cursor: grab;
+      touch-action: none;
+    }
+    
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .legend-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin: 15px 0;
+      padding: 15px;
+      background: #f8fafc;
+      border-radius: 30px;
+    }
+
+    body.dark .legend-panel {
+      background: #2a2a5a;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      background: white;
+      border-radius: 30px;
+      box-shadow: 0 2px 5px #00000010;
+      cursor: pointer;
+    }
+
+    body.dark .legend-item {
+      background: #1a1a4a;
+    }
+
+    .legend-color {
+      width: 20px;
+      height: 20px;
+      border-radius: 10px;
+    }
+
+    .legend-checkbox {
+      margin-right: 5px;
+    }
+
+    .coords-display {
+      position: absolute;
+      background: rgba(0,0,0,0.7);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      pointer-events: none;
+      z-index: 100;
+      backdrop-filter: blur(5px);
+    }
+
+    .control-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 15px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .zoom-controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    .control-btn {
+      background: white;
+      border: 2px solid #e2e8f0;
+      border-radius: 40px;
+      padding: 12px 24px;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-btn:hover {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .hint-text {
+      color: #64748b;
+      font-size: 0.9rem;
+    }
+
+    body.dark .hint-text {
+      color: #a0a0d0;
+    }
+
+    #errorMsg {
+      color: #ef4444;
+      font-weight: 500;
+      min-height: 24px;
+      margin-top: 10px;
+    }
+
+    .intersections-panel {
+      margin-top: 15px;
+      padding: 15px;
+      background: #f8fafc;
+      border-radius: 30px;
+    }
+
+    body.dark .intersections-panel {
+      background: #2a2a5a;
+    }
+
+    .intersection-point {
+      display: inline-block;
+      background: white;
+      padding: 8px 16px;
+      margin: 5px;
+      border-radius: 30px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      box-shadow: 0 2px 5px #00000010;
+    }
+
+    body.dark .intersection-point {
+      background: #1a1a4a;
+      color: #e0e0ff;
+    }
+
+    .context-menu {
+      position: absolute;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      padding: 8px;
+      display: none;
+      z-index: 1000;
+      border: 1px solid #e2e8f0;
+    }
+
+    body.dark .context-menu {
+      background: #2a2a5a;
+      border-color: #5a5a8a;
+    }
+
+    .context-menu-item {
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #1e293b;
+      font-weight: 500;
+      transition: background 0.1s;
+    }
+
+    body.dark .context-menu-item {
+      color: #e0e0ff;
+    }
+
+    .context-menu-item:hover {
+      background: #667eea20;
+    }
+
+    .points-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 30px;
+      border-radius: 30px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      z-index: 2000;
+      display: none;
+      max-width: 500px;
+      width: 90%;
+    }
+
+    body.dark .points-modal {
+      background: #2a2a5a;
+    }
+
+    .points-modal textarea {
+      width: 100%;
+      height: 200px;
+      padding: 15px;
+      font-family: 'JetBrains Mono', monospace;
+      border-radius: 20px;
+      border: 2px solid #e2e8f0;
+      margin: 15px 0;
+    }
+
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index:1500;
+      display: none;
+    }
+
+    .install-btn {
+      background: #10b981;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: 15px;
+      display: none;
+    }
+
+    .install-btn.show {
+      display: inline-block;
+    }
+
+    @media (max-width: 768px) {
+      .dashboard {
+        padding: 15px;
+      }
+      
+      .input-area {
+        flex-direction: column;
+      }
+      
+      .control-btn {
+        padding: 8px 16px;
+        font-size: 0.9rem;
+      }
+      
+      .actions-menu {
+        border-radius: 30px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="overlay" id="overlay"></div>
+<div class="points-modal" id="pointsModal">
+  <h3 style="margin-bottom: 15px;">📊 Введите точки (x,y)</h3>
+  <textarea id="pointsInput" placeholder="0,0&#10;1,2&#10;2,4&#10;3,8">0,0
+1,2
+2,4
+3,8</textarea>
+  <div style="display: flex; gap: 10px;">
+    <button class="control-btn" id="plotPointsBtn">Построить</button>
+    <button class="control-btn" id="closeModalBtn">Отмена</button>
+  </div>
+</div>
+
+<div class="dashboard">
+  <div class="title-section">
+    <h1>📊 f(x) Pro</h1>
+    <div class="title-badge">Drag = двигать · колесо = зум</div>
+    <button class="install-btn" id="installBtn">📱 Установить</button>
+    <button class="theme-toggle" id="themeToggle">🌙 Тёмная тема</button>
+  </div>
+
+  <div class="history-panel" id="historyPanel"></div>
+
+  <div class="range-control">
+    <div class="range-input">
+      <span>X от</span>
+      <input type="number" id="xMin" value="-10" step="1">
+    </div>
+    <div class="range-input">
+      <span>до</span>
+      <input type="number" id="xMax" value="10" step="1">
+    </div>
+    <div class="range-input">
+      <span>Шаг</span>
+      <input type="number" id="step" value="0.05" step="0.01" min="0.01">
+    </div>
+    <button class="control-btn" id="applyRange">Применить</button>
+  </div>
+
+  <div class="input-area">
+    <div class="input-wrapper">
+      <label>ƒ(x) =</label>
+      <input type="text" id="functionInput" placeholder="x ** 2 + 2*x - 5" value="x ** 2">
+    </div>
+    <button class="build-btn" id="drawBtn">✨ Добавить</button>
+    <button class="build-btn" id="clearAllBtn" style="background: #ef4444;">🗑️ Очистить</button>
+    <button class="build-btn" id="findIntersectionsBtn" style="background: #10b981;">🔍 Пересечения</button>
+  </div>
+
+  <div class="actions-menu">
+    <div class="action-chip" data-func="x ** 2"><span>📐</span> x² <code>x**2</code></div>
+    <div class="action-chip" data-func="x ** 3"><span>📈</span> x³ <code>x**3</code></div>
+    <div class="action-chip" data-func="Math.sin(x)"><span>🌊</span> sin(x) <code>sin(x)</code></div>
+    <div class="action-chip" data-func="Math.cos(x)"><span>🔄</span> cos(x) <code>cos(x)</code></div>
+    <div class="action-chip" data-func="Math.sqrt(Math.abs(x))"><span>√</span> √|x| <code>sqrt</code></div>
+    <div class="action-chip" data-func="Math.exp(x)"><span>📊</span> eˣ <code>exp(x)</code></div>
+    <div class="action-chip" data-func="1 / (x - 1)"><span>⚠️</span> 1/(x-1) <code>асимптота</code></div>
+    <div class="action-chip" data-func="x * Math.sin(x)"><span>🌀</span> x·sin(x) <code>модуляция</code></div>
+  </div>
+
+  <div class="chart-container" id="chartContainer">
+    <canvas id="functionChart"></canvas>
+    <div class="coords-display" id="coordsDisplay" style="display: none;"></div>
+    <div class="context-menu" id="contextMenu">
+      <div class="context-menu-item" id="resetFromMenu">🔄 Сбросить вид</div>
+      <div class="context-menu-item" id="zoomInFromMenu">🔍+ Приблизить</div>
+      <div class="context-menu-item" id="zoomOutFromMenu">🔍− Отдалить</div>
+      <div class="context-menu-item" id="exportMenu">💾 Экспорт PNG</div>
+    </div>
+  </div>
+
+  <div class="legend-panel" id="legendPanel"></div>
+
+  <div class="intersections-panel" id="intersectionsPanel">
+    <strong>🔍 Точки пересечения:</strong> <span id="intersectionsList">нажмите «Пересечения»</span>
+  </div>
+
+  <div class="control-bar">
+    <div class="zoom-controls">
+      <button class="control-btn" id="zoomInBtn">🔍+ Приблизить</button>
+      <button class="control-btn" id="zoomOutBtn">🔍− Отдалить</button>
+      <button class="control-btn" id="resetViewBtn">🔄 Сброс</button>
+      <button class="control-btn" id="exportBtn">💾 Экспорт PNG</button>
+      <button class="control-btn" id="pointsBtn">📋 Из точек</button>
+    </div>
+    <div class="hint-text">
+      🖱️ Drag — двигать · Колесо — зум · ПКМ — меню
+    </div>
+  </div>
+
+  <div id="errorMsg"></div>
+</div>
+
+<script>
+  // PWA установка
+  let deferredPrompt;
+  const installBtn = document.getElementById('installBtn');
+  
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.classList.add('show');
+  });
+  
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') installBtn.classList.remove('show');
+    deferredPrompt = null;
+  });
+  
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => console.log('✅ SW зарегистрирован'))
+      .catch((err) => console.log('❌ Ошибка SW:', err));
+  }
+
+  (function(){
+    const canvas = document.getElementById('functionChart');
+    const ctx = canvas.getContext('2d');
+    const contextMenu = document.getElementById('contextMenu');
+    const coordsDisplay = document.getElementById('coordsDisplay');
+    
+    let history = [];
+    let functions = [];
+    const colors = ['#667eea', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
+
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: { datasets: [] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        animation: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            mode: 'nearest',
+            intersect: false,
+            callbacks: { label: (ctx) => `${ctx.dataset.label}: (${ctx.label}, ${ctx.raw.toFixed(4)})` }
+          },
+          zoom: {
+            pan: { enabled: true, mode: 'xy', modifierKey: null },
+            zoom: { wheel: { enabled: true, speed: 0.08 }, pinch: { enabled: true }, mode: 'xy' },
+            limits: { x: { min: -100, max: 100 }, y: { min: -200, max: 200 } }
+          }
+        },
+        scales: {
+          x: { type: 'linear', min: -10, max: 10, grid: { color: '#e2e8f0' }, border: { color: '#94a3b8', width: 2 }, ticks: { color: '#475569', font: { family: 'JetBrains Mono', size: 11 } }, title: { display: true, text: '→ ось X →', color: '#667eea', font: { weight: '700', size: 13 } } },
+          y: { type: 'linear', grid: { color: '#e2e8f0' }, border: { color: '#94a3b8', width: 2 }, ticks: { color: '#475569', font: { family: 'JetBrains Mono', size: 11 }, callback: (v) => v.toFixed(2) }, title: { display: true, text: '↑ ось Y ↑', color: '#667eea', font: { weight: '700', size: 13 } } }
+        }
+      }
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const xScale = chart.scales.x, yScale = chart.scales.y;
+      if (xScale && yScale) {
+        coordsDisplay.style.display = 'block';
+        coordsDisplay.style.left = (e.clientX + 15) + 'px';
+        coordsDisplay.style.top = (e.clientY - 30) + 'px';
+        coordsDisplay.textContent = `X: ${xScale.getValueForPixel(x).toFixed(3)}  Y: ${yScale.getValueForPixel(y).toFixed(3)}`;
+      }
+    });
+    canvas.addEventListener('mouseleave', () => coordsDisplay.style.display = 'none');
+
+    function addFunction(expr, isPointData = false, pointArray = null) {
+      const errorDiv = document.getElementById('errorMsg');
+      errorDiv.innerText = '';
+      let points = [], label = expr;
+      
+      if (isPointData && pointArray) {
+        points = pointArray;
+        label = 'Точки';
+      } else {
+        let fn;
+        try { fn = new Function('x', `try { return (${expr}); } catch(e) { return NaN; }`); } 
+        catch(e) { errorDiv.innerText = '❌ Ошибка в выражении'; return; }
+        const xMin = +document.getElementById('xMin').value, xMax = +document.getElementById('xMax').value, step = +document.getElementById('step').value;
+        for (let x = xMin; x <= xMax; x += step) {
+          const rounded = Math.round(x * 100) / 100;
+          let y;
+          try { y = fn(x); } catch { y = NaN; }
+          points.push(typeof y === 'number' && isFinite(y) ? { x: rounded, y } : { x: rounded, y: null });
+        }
+      }
+
+      const color = colors[functions.length % colors.length];
+      const dataset = {
+        label: label.length > 30 ? label.slice(0, 28) + '…' : label,
+        data: points,
+        borderColor: color,
+        backgroundColor: color + '20',
+        borderWidth: 3,
+        pointRadius: isPointData ? 5 : 0,
+        pointHoverRadius: 7,
+        tension: 0.15,
+        fill: false,
+        hidden: false
+      };
+      functions.push({ expr, dataset, color });
+      chart.data.datasets.push(dataset);
+      chart.update();
+      addToHistory(expr);
+      updateLegend();
+    }
+
+    function updateLegend() {
+      const panel = document.getElementById('legendPanel');
+      panel.innerHTML = '';
+      chart.data.datasets.forEach((ds, i) => {
+        const item = document.createElement('div');
+        item.className = 'legend-item';
+        item.innerHTML = `<input type="checkbox" class="legend-checkbox" ${ds.hidden ? '' : 'checked'} data-index="${i}"><div class="legend-color" style="background: ${ds.borderColor};"></div><span>${ds.label}</span><button style="margin-left: auto; background: none; border: none; cursor: pointer;" data-index="${i}" class="remove-func">✕</button>`;
+        panel.appendChild(item);
+      });
+      document.querySelectorAll('.legend-checkbox').forEach(cb => cb.addEventListener('change', (e) => { chart.data.datasets[e.target.dataset.index].hidden = !e.target.checked; chart.update(); }));
+      document.querySelectorAll('.remove-func').forEach(btn => btn.addEventListener('click', (e) => { const idx = e.target.dataset.index; chart.data.datasets.splice(idx, 1); functions.splice(idx, 1); chart.update(); updateLegend(); }));
+    }
+
+    function addToHistory(expr) {
+      if (!history.includes(expr)) { history.unshift(expr); if (history.length > 10) history.pop(); updateHistoryPanel(); }
+    }
+
+    function updateHistoryPanel() {
+      const panel = document.getElementById('historyPanel');
+      panel.innerHTML = '';
+      history.forEach(expr => { const chip = document.createElement('div'); chip.className = 'history-chip'; chip.textContent = expr; chip.addEventListener('click', () => document.getElementById('functionInput').value = expr); panel.appendChild(chip); });
+    }
+
+    function findIntersections() {
+      if (functions.length < 2) { document.getElementById('intersectionsList').textContent = 'Нужно минимум 2 функции'; return; }
+      const intersections = [];
+      for (let i = 0; i < functions.length; i++) {
+        for (let j = i + 1; j < functions.length; j++) {
+          const data1 = functions[i].dataset.data, data2 = functions[j].dataset.data;
+          for (let k = 1; k < data1.length; k++) {
+            const x1 = data1[k-1].x, y11 = data1[k-1].y, x2 = data1[k].x, y12 = data1[k].y, y21 = data2[k-1]?.y, y22 = data2[k]?.y;
+            if (y11 === null || y12 === null || y21 === null || y22 === null) continue;
+            if ((y11 - y21) * (y12 - y22) < 0) {
+              const t = (y11 - y21) / ((y11 - y21) - (y12 - y22));
+              intersections.push({ x: x1 + t * (x2 - x1), y: y11 + t * (y12 - y11) });
+            }
+          }
+        }
+      }
+      const listEl = document.getElementById('intersectionsList');
+      if (intersections.length === 0) listEl.textContent = 'Пересечений не найдено';
+      else {
+        listEl.innerHTML = '';
+        intersections.slice(0, 20).forEach((p, idx) => {
+          const span = document.createElement('span');
+          span.className = 'intersection-point';
+          span.textContent = `${idx+1}: (${p.x.toFixed(3)}, ${p.y.toFixed(3)})`;
+          span.style.cursor = 'pointer';
+          span.addEventListener('click', () => { chart.options.scales.x.min = p.x - 2; chart.options.scales.x.max = p.x + 2; chart.update(); });
+          listEl.appendChild(span);
+        });
+        if (intersections.length > 20) listEl.appendChild(document.createTextNode(` и ещё ${intersections.length - 20}`));
+      }
+    }
+
+    function exportPNG() { const link = document.createElement('a'); link.download = 'graph.png'; link.href = canvas.toDataURL(); link.click(); }
+
+    document.getElementById('themeToggle').addEventListener('click', () => { document.body.classList.toggle('dark'); document.getElementById('themeToggle').textContent = document.body.classList.contains('dark') ? '☀️ Светлая тема' : '🌙 Тёмная тема'; });
+    document.getElementById('drawBtn').addEventListener('click', () => { const expr = document.getElementById('functionInput').value.trim(); if (expr) addFunction(expr); });
+    document.getElementById('clearAllBtn').addEventListener('click', () => { chart.data.datasets = []; functions = []; chart.update(); updateLegend(); document.getElementById('intersectionsList').textContent = 'нажмите «Пересечения»'; });
+    document.getElementById('findIntersectionsBtn').addEventListener('click', findIntersections);
+    document.getElementById('applyRange').addEventListener('click', () => { chart.options.scales.x.min = +document.getElementById('xMin').value; chart.options.scales.x.max = +document.getElementById('xMax').value; chart.update(); });
+    document.querySelectorAll('.action-chip').forEach(chip => chip.addEventListener('click', function() { document.getElementById('functionInput').value = this.dataset.func; }));
+    document.getElementById('zoomInBtn').addEventListener('click', () => chart.zoom({ x: 1.2, y: 1.2 }));
+    document.getElementById('zoomOutBtn').addEventListener('click', () => chart.zoom({ x: 0.8, y: 0.8 }));
+    document.getElementById('resetViewBtn').addEventListener('click', () => chart.resetZoom());
+    document.getElementById('exportBtn').addEventListener('click', exportPNG);
+    document.getElementById('exportMenu').addEventListener('click', exportPNG);
+    document.getElementById('pointsBtn').addEventListener('click', () => { document.getElementById('overlay').style.display = 'block'; document.getElementById('pointsModal').style.display = 'block'; });
+    document.getElementById('closeModalBtn').addEventListener('click', () => { document.getElementById('overlay').style.display = 'none'; document.getElementById('pointsModal').style.display = 'none'; });
+    document.getElementById('overlay').addEventListener('click', () => { document.getElementById('overlay').style.display = 'none'; document.getElementById('pointsModal').style.display = 'none'; });
+    document.getElementById('plotPointsBtn').addEventListener('click', () => {
+      const points = [];
+      document.getElementById('pointsInput').value.split('\n').forEach(line => { const parts = line.split(',').map(p => parseFloat(p.trim())); if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) points.push({ x: parts[0], y: parts[1] }); });
+      if (points.length) addFunction('points', true, points);
+      document.getElementById('overlay').style.display = 'none';
+      document.getElementById('pointsModal').style.display = 'none';
+    });
+    canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); contextMenu.style.display = 'block'; contextMenu.style.left = e.clientX + 'px'; contextMenu.style.top = e.clientY + 'px'; return false; });
+    document.addEventListener('click', () => contextMenu.style.display = 'none');
+    document.getElementById('resetFromMenu').addEventListener('click', () => chart.resetZoom());
+    document.getElementById('zoomInFromMenu').addEventListener('click', () => chart.zoom({ x: 1.2, y: 1.2 }));
+    document.getElementById('zoomOutFromMenu').addEventListener('click', () => chart.zoom({ x: 0.8, y: 0.8 }));
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); chart.zoom({ x: e.deltaY > 0 ? 0.9 : 1.1, y: e.deltaY > 0 ? 0.9 : 1.1 }); }, { passive: false });
+    canvas.addEventListener('dblclick', () => chart.resetZoom());
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 'z') { e.preventDefault(); if (functions.length) { functions.pop(); chart.data.datasets.pop(); chart.update(); updateLegend(); } }
+      if (e.ctrlKey && e.key === 's') { e.preventDefault(); exportPNG(); }
+    });
+    document.getElementById('functionInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('drawBtn').click(); } });
+    addFunction('x ** 2');
+  })();
+</script>
+</body>
+</html>
